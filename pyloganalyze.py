@@ -1,6 +1,7 @@
 from textual.app import App, ComposeResult
-from textual.widgets import Header, Footer, DataTable
+from textual.widgets import Header, Footer, DataTable, Input, Button
 from textual.containers import Container
+from textual.containers import Container, HorizontalGroup
 import argparse
 
 class LogViewer(App):
@@ -8,9 +9,15 @@ class LogViewer(App):
     def __init__(self, log_path: str) -> None:
         super().__init__()
         self.log_path = log_path
+        self.filter_pattern = None
 
     def compose(self) -> ComposeResult:
         yield Header()
+        yield HorizontalGroup(
+
+            Input(placeholder="Введите regexp для фильтрации (например, ERROR)"),
+            Button("Применить", variant="primary")
+        )
         yield Container(DataTable())
         yield Footer()
 
@@ -19,14 +26,18 @@ class LogViewer(App):
         table.add_columns("Timestamp", "Message")
 
         try:
-            with open(self.log_path, 'r', encoding='utf-8', errors='ignore') as f:
-                for line in f:
-                    line = line.rstrip('\n')
-                    if not line:
-                        continue
-                    timestamp = line[:19] if len(line) >= 19 else line
-                    message = line[19:] if len(line) > 19 else ""
-                    table.add_row(timestamp, message)
+            with open(self.log_path, 'r', encoding='cp1251', errors='ignore') as f:
+                # Открываем debug.txt для записи
+                with open('debug.txt', 'w', encoding='utf-8') as debug:
+                    for line in f:
+                        line = line.rstrip('\n')
+                        if not line:
+                            continue
+                        timestamp = line[:23] if len(line) >= 23 else line
+                        message = line[23:].lstrip() if len(line) > 23 else ""
+                        table.add_row(timestamp, message)
+                        # Записываем в debug-файл каждую строку
+                        debug.write(f"Timestamp: {timestamp}\nMessage: {message}\n\n")
         except Exception as e:
             table.add_row("Error", str(e))
 
